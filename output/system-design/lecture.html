@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design Lecture</title>
+
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+  svg: { fontCache: 'global' },
+  startup: { typeset: false }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-svg.min.js"></script>
+
+<style>
+:root{
+  --bg:#070b16; --bg2:#0b1120; --panel:#0e1729; --panel2:#121d36; --line:#1f2d4d;
+  --ink:#e7edf9; --muted:#93a4c8; --dim:#64759c; --cyan:#38f0d8; --cyan2:#19c4ff;
+  --violet:#9b8cff; --pink:#ff6ec7; --amber:#ffcb6b; --green:#62e88a; --red:#ff6b81;
+  --glow: 0 0 18px rgba(56,240,216,.45); --r:16px;
+  --mono:'SFMono-Regular',ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background: radial-gradient(1200px 600px at 80% -5%, rgba(25,196,255,.10), transparent 55%), radial-gradient(1000px 500px at 0% 10%, rgba(155,140,255,.10), transparent 55%), var(--bg);
+  color:var(--ink); font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.65;font-size:16px;
+}
+a{color:var(--cyan2);text-decoration:none}
+.shell{display:grid;grid-template-columns:288px 1fr;max-width:1500px;margin:0 auto}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 16px 60px; border-right:1px solid var(--line);background:linear-gradient(180deg,var(--bg2),transparent)}
+.brand{font-weight:800;letter-spacing:.3px;font-size:15px;color:#fff;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.brand .dot{width:11px;height:11px;border-radius:50%;background:var(--cyan);box-shadow:var(--glow)}
+.brand small{display:block;color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+.toc{margin-top:18px;display:flex;flex-direction:column;gap:1px}
+.toc a{color:var(--muted);font-size:13.5px;padding:7px 12px;border-radius:9px;display:flex;gap:9px;align-items:center;border:1px solid transparent;transition:.15s}
+.toc a .n{font-family:var(--mono);font-size:11px;color:var(--dim);min-width:20px}
+.toc a:hover{background:var(--panel);color:var(--ink)}
+.toc a.active{background:linear-gradient(90deg,rgba(56,240,216,.16),rgba(56,240,216,.02));color:#fff;border-color:rgba(56,240,216,.35)}
+.toc a.active .n{color:var(--cyan)}
+.toc .grp{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:14px 12px 5px;font-weight:700}
+main{padding:0 0 120px; overflow-x:hidden;}
+.progress{position:fixed;top:0;left:288px;right:0;height:3px;background:transparent;z-index:50}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--cyan));box-shadow:var(--glow)}
+section{padding:64px 56px;border-bottom:1px solid var(--line);scroll-margin-top:10px}
+section:nth-child(even){background:linear-gradient(180deg,rgba(255,255,255,.012),transparent)}
+.wrap{max-width:920px;margin:0 auto; overflow-wrap:anywhere;}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);display:flex;align-items:center;gap:10px}
+.kicker::before{content:"";width:26px;height:2px;background:var(--cyan);display:inline-block;border-radius:2px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.08;margin:.35em 0 .2em;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3.4vw,34px);margin:.25em 0 .5em;font-weight:800;letter-spacing:-.01em;color:#fff}
+h3{font-size:19px;margin:1.6em 0 .5em;color:#fff;font-weight:700}
+h4{font-size:15px;margin:1.2em 0 .4em;color:var(--cyan);font-weight:700;letter-spacing:.02em}
+p{color:var(--ink)}
+.lead{font-size:18.5px;color:var(--muted)}
+.muted{color:var(--muted)}
+strong{color:#fff}
+code{font-family:var(--mono);background:var(--panel2);padding:.12em .42em;border-radius:6px;font-size:.88em;color:var(--cyan);white-space:pre-wrap;}
+ul.muted li{margin:4px 0}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:var(--r);padding:22px 24px;margin:22px 0}
+.lab{background:linear-gradient(180deg,#0c1830,#0a1322);border:1px solid rgba(56,240,216,.28);border-radius:var(--r);padding:22px 24px;margin:26px 0;position:relative;overflow:hidden}
+.lab::before{content:"\26A1 INTERACTIVE";position:absolute;top:0;right:0;font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:#06241f;background:var(--cyan);padding:4px 12px;border-bottom-left-radius:10px;font-weight:800}
+.note{border-left:3px solid var(--violet);background:rgba(155,140,255,.07);padding:12px 18px;border-radius:0 10px 10px 0;margin:18px 0;color:var(--muted)}
+.note b,.note strong{color:#cdc4ff}
+.key{border-left:3px solid var(--amber);background:rgba(255,203,107,.07);padding:12px 18px;border-radius:0 10px 10px 0;margin:18px 0}
+.key b{color:var(--amber)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:880px){
+    .grid2,.grid3{grid-template-columns:1fr}
+    .shell{grid-template-columns:1fr}
+    .sidebar{position:relative;height:auto;padding:22px 16px 22px;border-right:none;border-bottom:1px solid var(--line)}
+    .progress{left:0}
+}
+.ctrl{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:14px;flex-wrap:wrap;}
+.ctrl label{min-width:62px;font-family:var(--mono);color:var(--muted)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:5px;border-radius:4px;background:var(--line);flex:1;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--cyan);box-shadow:var(--glow);cursor:pointer;border:2px solid #06241f}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--cyan);cursor:pointer;border:2px solid #06241f}
+.val{font-family:var(--mono);color:var(--cyan);min-width:54px;text-align:right;font-size:13.5px}
+button.btn{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:9px;cursor:pointer;font-size:13px;transition:.15s}
+button.btn:hover{border-color:var(--cyan);color:#fff}
+button.btn.active{background:var(--cyan);color:#06241f;border-color:var(--cyan);font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+table.tt{border-collapse:collapse;font-family:var(--mono);font-size:14px;margin:8px 0}
+table.tt th,table.tt td{border:1px solid var(--line);padding:8px 16px;text-align:center;word-break:break-word;}
+table.tt th{background:var(--panel2);color:var(--muted)}
+table.tt td.one{color:var(--green);font-weight:700}
+table.tt td.zero{color:var(--dim)}
+.table-container {overflow-x:auto;}
+.readout{font-family:var(--mono);font-size:14px;background:#06101f;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:14px;white-space:pre-wrap;color:var(--cyan)}
+.readout .hl{color:var(--amber)}
+.readout .g{color:var(--green)}
+canvas{display:block;max-width:100%}
+.eqbox{background:#06101f;border:1px solid var(--line);border-radius:12px;padding:6px 18px;margin:16px 0;overflow-x:auto;color:#e7edf9}
+mjx-container[display="true"]{overflow-x:auto;max-width:100%}
+pre{overflow-x:auto}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 9px;border-radius:20px;border:1px solid var(--line);color:var(--muted);margin:2px 4px 2px 0}
+.foot{max-width:920px;margin:40px auto 0;color:var(--dim);font-size:13px;padding:0 56px}
+.pill{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--muted)}
+.hero-net{margin:34px 0 6px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);font-family:var(--mono);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .65s ease, transform .65s cubic-bezier(.2,.8,.3,1)}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){.reveal{opacity:1 !important;transform:none !important;transition:none}}
+body{transition:background .35s ease,color .35s ease}
+.topctl{position:fixed;top:14px;right:18px;z-index:60;display:flex;gap:9px;flex-wrap:wrap;}
+.topbtn{font-family:var(--mono);font-size:12.5px;background:rgba(18,29,54,.82);border:1px solid var(--line);color:var(--ink);
+  padding:9px 14px;border-radius:30px;cursor:pointer;display:flex;align-items:center;gap:7px;backdrop-filter:blur(8px);transition:.18s}
+.topbtn:hover{border-color:var(--cyan);color:#fff}
+.topbtn.primary{background:linear-gradient(90deg,var(--violet),var(--cyan));color:#06241f;border:none;font-weight:700}
+.topbtn.primary:hover{color:#06241f;filter:brightness(1.08)}
+[data-theme="light"] body{ background: radial-gradient(1200px 600px at 82% -5%, rgba(25,196,255,.10), transparent 55%), radial-gradient(1000px 500px at 0% 8%, rgba(155,140,255,.13), transparent 55%), #eef2f8; color:#16223d;}
+[data-theme="light"] h1,[data-theme="light"] h2{color:#0d1730}
+[data-theme="light"] h3{color:#16223d}
+[data-theme="light"] h4{color:#0a8198}
+[data-theme="light"] p{color:#28364f}
+[data-theme="light"] .lead{color:#46566f}
+[data-theme="light"] .muted{color:#586a8a}
+[data-theme="light"] strong{color:#0a1326}
+[data-theme="light"] .kicker{color:#0a8198}
+[data-theme="light"] .kicker::before{background:#0a8198}
+[data-theme="light"] a{color:#0a72b8}
+[data-theme="light"] section{border-bottom-color:#dde4f0}
+[data-theme="light"] section:nth-child(even){background:linear-gradient(180deg,rgba(13,23,48,.025),transparent)}
+[data-theme="light"] .card{background:linear-gradient(180deg,#ffffff,#f5f8fe);border-color:#dde4f0;box-shadow:0 1px 3px rgba(20,40,80,.05)}
+[data-theme="light"] .card h4{color:#0a8198}
+[data-theme="light"] .card .muted,[data-theme="light"] .card p{color:#43516e}
+[data-theme="light"] .note{background:rgba(124,108,255,.09);color:#3a3357}
+[data-theme="light"] .note b,[data-theme="light"] .note strong{color:#4b3bb0}
+[data-theme="light"] .key{background:rgba(214,158,46,.11)}
+[data-theme="light"] .key b{color:#946708}
+[data-theme="light"] .sidebar{background:linear-gradient(180deg,#ffffff,transparent);border-right-color:#dde4f0}
+[data-theme="light"] .brand{color:#0d1730}
+[data-theme="light"] .toc a{color:#46566f}
+[data-theme="light"] .toc a:hover{background:#eef2fb;color:#0d1730}
+[data-theme="light"] .toc a.active{background:linear-gradient(90deg,rgba(10,129,152,.14),transparent);color:#0a4a57;border-color:rgba(10,129,152,.4)}
+[data-theme="light"] .toc a.active .n{color:#0a8198}
+[data-theme="light"] .toc .grp{color:#8693b0}
+[data-theme="light"] table.tt th{background:#eef2f9;color:#46566f}
+[data-theme="light"] table.tt td{color:#16223d;border-color:#d8e0ee}
+[data-theme="light"] .foot{color:#7a89a8}
+[data-theme="light"] .tag{color:#43516e;border-color:#d2dcec}
+[data-theme="light"] .pill{color:#43516e;background:#eef2f9;border-color:#d8e0ee}
+[data-theme="light"] .legend{color:#586a8a}
+[data-theme="light"] .lab h4{color:#38f0d8}
+[data-theme="light"] .lab p,[data-theme="light"] .lab .muted{color:#93a4c8}
+[data-theme="light"] .lab strong,[data-theme="light"] .lab b{color:#fff}
+[data-theme="light"] .topbtn{background:rgba(255,255,255,.9);border-color:#dde4f0;color:#16223d}
+[data-theme="light"] .topbtn:hover{color:#0a4a57}
+html,body{overflow-x:hidden}
+</style>
+</head>
+<body>
+<script>(function(){try{var t=localStorage.getItem('lectheme');if(t==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+<div class="progress"><i id="progbar"></i></div>
+
+<div class="topctl">
+  <button class="topbtn" id="themeBtn">&#9728; Light</button>
+</div>
+
+<div class="shell">
+
+<aside class="sidebar">
+  <div class="brand"><span class="dot"></span><div>System Design<small>Lecture &middot; Scalability</small></div></div>
+  <nav class="toc" id="toc">
+    <div class="grp">Start here</div>
+    <a href="#intro"><span class="n">00</span> Overview</a>
+    <div class="grp">Core Components</div>
+    <a href="#lb"><span class="n">01</span> Load Balancing</a>
+    <a href="#repl"><span class="n">02</span> Replication</a>
+    <a href="#part"><span class="n">03</span> Partitioning</a>
+    <a href="#cap"><span class="n">04</span> CAP Theorem</a>
+    <a href="#mq"><span class="n">05</span> Message Queues</a>
+    <div class="grp">Wrap up</div>
+    <a href="#summary"><span class="n">06</span> Key Takeaways</a>
+  </nav>
+</aside>
+
+<main>
+
+<section id="intro">
+ <div class="wrap">
+  <div class="kicker">System Design &middot; Scalability</div>
+  <h1>Scalable Architecture</h1>
+  <p class="lead">A complete interactive guide to scaling a system from a single server to many. We will build intuition for five core ideas. First, how to share traffic. Second, how to copy data. Third, how to split large databases. Fourth, how to navigate network failures. And fifth, how to queue background work.</p>
+ </div>
+</section>
+
+<section id="lb">
+ <div class="wrap">
+  <div class="kicker">01 &middot; Core Components</div>
+  <h2>Load Balancing</h2>
+  <p class="lead">When a single server receives too many requests, it slows down or crashes. A <strong>load balancer</strong> sits in front of your servers and distributes incoming traffic among them.</p>
+
+  <div class="note"><b>Analogy first.</b> A load balancer acts like a traffic cop. It stands at the intersection, looks at the incoming cars (requests), and points them down different roads (servers) so no single road gets jammed.</div>
+
+  <h3>Routing with Round Robin</h3>
+  <p>To share the load evenly, the load balancer needs a rule. One common rule is Round Robin. If there are \(N\) servers, request \(R\) goes to server \(S\):</p>
+  <div class="eqbox">$$ S \;=\; R \pmod{N} $$</div>
+
+  <div class="card">
+    <h4>Walk it</h4>
+    <p>You have a load balancer connected to \(N = 3\) servers (numbered 0, 1, and 2).</p>
+    <div class="chips">
+      <button class="btn" id="lbStep">▶ Next request</button>
+      <button class="btn" id="lbReset">↺ Reset</button>
+    </div>
+    <div class="readout" id="lbOut" style="min-height:120px"></div>
+  </div>
+  <script>
+  window.__demos.push(function(){
+    const out=$('#lbOut'); if(!out)return;
+    let R=0; const N=3;
+    function render(){
+      if(R===0){out.innerHTML='Ready for requests.';return;}
+      const S=(R-1)%N;
+      out.innerHTML='Request '+R+':\n' +
+        'S = '+R+' % '+N+' = <span class="g">'+S+'</span>\n' +
+        '→ Routing to Server <span class="g">'+S+'</span>';
+    }
+    render();
+    $('#lbStep').addEventListener('click',()=>{R++;render();});
+    $('#lbReset').addEventListener('click',()=>{R=0;render();});
+  });
+  </script>
+
+  <div class="lab">
+    <h4 style="margin-top:4px">&#9889; Distribute the traffic</h4>
+    <p class="muted" style="font-size:14px">Slide the number of requests. Watch how Round Robin deals them out evenly across the available servers.</p>
+    <div class="grid2" style="align-items:start">
+      <div>
+        <div id="lbSliders"></div>
+        <div class="readout" id="lbCvOut"></div>
+      </div>
+      <div><canvas id="lbCanvas" width="440" height="280" style="width:100%;height:auto"></canvas></div>
+    </div>
+  </div>
+
+  <p><strong>Where this shows up in ML.</strong> You deploy a heavy machine learning model (like a language model) as an API. A single GPU can only handle a few requests at a time. A load balancer sits in front of a cluster of GPUs and routes each prompt to a free machine. This keeps the latency low.</p>
+
+  <div class="key"><b>Pitfall &mdash; unhealthy servers.</b> If a server crashes, the load balancer must stop sending traffic to it. It does this using <strong>health checks</strong>. If a server fails its health check, it is removed from the rotation.</div>
+ </div>
+</section>
+
+<section id="repl">
+ <div class="wrap">
+  <div class="kicker">02 &middot; Core Components</div>
+  <h2>Replication</h2>
+  <p class="lead">A database stored on just one machine is a single point of failure. If that machine's hard drive breaks, your data is gone. <strong>Replication</strong> means keeping a copy of the same data on multiple machines.</p>
+
+  <div class="note"><b>Analogy first.</b> Replication is keeping backups live. Every time data changes on the main database, the exact same change is copied to the backup databases so they stay perfectly in sync.</div>
+
+  <h3>Leader-Follower</h3>
+  <p>In a <strong>Leader-Follower</strong> setup, only one database (the leader) accepts writes. The \(F\) followers copy the leader. The total capacity for reading is the sum of all nodes, \(1 + F\), but the capacity for writing is just 1.</p>
+
+  <div class="card">
+    <h4>Walk it</h4>
+    <p>Your app receives \(W = 100\) write requests and \(R = 900\) read requests per second. You have 1 leader and \(F = 2\) followers.</p>
+    <div class="readout">
+Step 1: All 100 writes go to the single leader.
+Step 2: The leader sends the 100 writes to both followers.
+Step 3: Reads can go to any node. You have 3 nodes total (1 leader + 2 followers).
+Step 4: If reads are shared evenly, each node handles <span class="hl">900 / 3 = 300</span> reads per second.
+Result: The leader handles 100 writes + 300 reads. A follower handles only <span class="g">300</span> reads. This relieves pressure on the leader.
+    </div>
+  </div>
+
+  <p><strong>Where this shows up in ML.</strong> When training a massive model, the dataset is often replicated across all training nodes. Each GPU can read data locally without waiting for the network.</p>
+
+  <div class="key"><b>Pitfall &mdash; replication lag.</b> Replication takes time. If a user writes to the leader and immediately reads from a follower, the data might not have arrived yet.</div>
+ </div>
+</section>
+
+<section id="part">
+ <div class="wrap">
+  <div class="kicker">03 &middot; Core Components</div>
+  <h2>Partitioning</h2>
+  <p class="lead">Replication helps if you have too many reads. But what if your database is simply too big to fit on one machine's hard drive? <strong>Partitioning</strong> splits a large database into smaller, separate pieces.</p>
+
+  <div class="note"><b>Analogy first.</b> Partitioning cuts a massive dataset into slices. Instead of buying one giant server, you buy many normal servers and put a different slice of data on each one.</div>
+
+  <h3>Choosing a shard</h3>
+  <p>You partition by choosing a <strong>partition key</strong>. If you have \(S\) shards, a common way to find the shard for a given key \(K\) is to hash the key and take the remainder:</p>
+  <div class="eqbox">$$ \text{Shard} \;=\; \text{hash}(K) \pmod{S} $$</div>
+
+  <div class="card">
+    <h4>Walk it</h4>
+    <p>You have a 1,000 GB database split across \(S = 4\) shards. You partition by the user ID.</p>
+    <div class="readout">
+Step 1: Each shard holds roughly 1000 / 4 = 250 GB of data.
+Step 2: You want to save data for user ID = 105.
+Step 3: Suppose the hash of 105 is exactly 105.
+Step 4: Compute shard = 105 % 4 = <span class="hl">1</span>.
+Result: The data is stored on Shard <span class="g">1</span>.
+    </div>
+  </div>
+
+  <p><strong>Where this shows up in ML.</strong> Model parallel training is a form of partitioning. When a neural network is too large to fit in one GPU's memory, we slice the layers and put different layers on different GPUs.</p>
+
+  <div class="key"><b>Pitfall &mdash; hot partitions.</b> If you choose a bad partition key, all your traffic might go to just one shard. For example, suppose you partition by country and 90% of your users are in India. The India shard will melt while the others sit idle.</div>
+ </div>
+</section>
+
+<section id="cap">
+ <div class="wrap">
+  <div class="kicker">04 &middot; Core Components</div>
+  <h2>CAP Theorem</h2>
+  <p class="lead">When you distribute your database across multiple machines, you run into the <strong>CAP Theorem</strong>. It states that a distributed data store can only guarantee two of three things.</p>
+
+  <div class="note"><b>Analogy first.</b> Because networks break, you must choose between staying up but returning stale data, or refusing to answer until things are fixed.</div>
+
+  <h3>The three properties</h3>
+  <ul class="muted">
+    <li><strong>Consistency (C)</strong>: every read gets the latest write.</li>
+    <li><strong>Availability (A)</strong>: every request gets a non-error response.</li>
+    <li><strong>Partition tolerance (P)</strong>: the system keeps working even if network links between nodes fail.</li>
+  </ul>
+  <p>Networks break (Partition tolerance is mandatory). You must choose between staying up but returning stale data (Availability), or refusing to answer until things are fixed (Consistency). This means you choose either <strong>CP</strong> or <strong>AP</strong>.</p>
+
+  <div class="lab">
+    <h4 style="margin-top:4px">&#9889; Choose your trade-off</h4>
+    <p class="muted" style="font-size:14px">A network partition splits Node A and Node B. A user writes new data to Node A. Another user asks Node B for data. Choose AP or CP to see how Node B responds.</p>
+    <div class="chips">
+      <button class="btn active" id="capAP">Choose AP (Available)</button>
+      <button class="btn" id="capCP">Choose CP (Consistent)</button>
+    </div>
+    <div class="grid2" style="align-items:start">
+      <div>
+        <div class="readout" id="capOut"></div>
+      </div>
+      <div><canvas id="capCanvas" width="440" height="280" style="width:100%;height:auto"></canvas></div>
+    </div>
+  </div>
+
+  <p><strong>Where this shows up in ML.</strong> When training asynchronously across many workers, we choose AP. Workers use slightly stale model weights (Inconsistent) so they never have to stop and wait for others (Highly Available). This speeds up training.</p>
+
+  <div class="key"><b>Pitfall &mdash; you cannot sacrifice P.</b> Never try to sacrifice Partition tolerance. If your system runs on a network, network failures will happen. You must design for what the system does when the network breaks.</div>
+ </div>
+</section>
+
+<section id="mq">
+ <div class="wrap">
+  <div class="kicker">05 &middot; Core Components</div>
+  <h2>Message Queues</h2>
+  <p class="lead">Sometimes a request takes a long time to process (like rendering a video). If the user waits, the app freezes. A <strong>Message Queue</strong> lets the app say "I received your request" immediately. It puts the heavy work in a line to be done in the background.</p>
+
+  <div class="note"><b>Analogy first.</b> A message queue is a buffer between fast publishers and slow consumers. It holds onto tasks safely until a worker is ready to process them.</div>
+
+  <h3>The queue length</h3>
+  <p>Let \(P\) be the rate at which messages are published, and \(C\) be the rate at which they are consumed. The length of the queue \(L\) grows over time \(t\) if \(P > C\):</p>
+  <div class="eqbox">$$ L \;=\; (P - C) \times t $$</div>
+
+  <div class="card">
+    <h4>Walk it</h4>
+    <p>A video site receives \(P = 50\) video uploads per minute. A single worker can process \(C = 10\) videos per minute. Ten minutes have passed.</p>
+    <div class="readout">
+Step 1: Over t = 10 minutes, 50 * 10 = 500 videos arrive.
+Step 2: The single worker finishes 10 * 10 = 100 videos.
+Step 3: The queue now holds 500 - 100 = <span class="hl">400</span> pending videos.
+Step 4: To drain the queue, we need C > P. If we add 9 more workers, we have 10 total workers. C = 100 videos per minute.
+Result: Now P=50, C=100. The queue shrinks by <span class="g">50</span> videos a minute. The 400-video backlog takes 8 minutes to clear.
+    </div>
+  </div>
+
+  <p><strong>Where this shows up in ML.</strong> Machine learning inference pipelines use message queues constantly. An API server drops user images into a queue. A pool of GPU workers pulls images off the queue to run object detection at their own speed.</p>
+
+  <div class="key"><b>Pitfall &mdash; queue overflow.</b> If your queue constantly grows (\(P > C\) forever), the system will eventually crash when it runs out of memory or disk space. You must monitor queue length and add more workers before it explodes.</div>
+ </div>
+</section>
+
+<section id="summary">
+ <div class="wrap">
+  <div class="kicker">06 &middot; Tying it together</div>
+  <h2>Key Takeaways</h2>
+  <p class="lead">Five foundational ideas for scaling systems to handle millions of users safely and efficiently.</p>
+  <div class="grid3">
+    <div class="card"><h4>1 &middot; Load Balancing</h4><p class="muted" style="font-size:14px">Share traffic evenly across many servers using rules like Round Robin.</p></div>
+    <div class="card"><h4>2 &middot; Replication</h4><p class="muted" style="font-size:14px">Copy data to follower nodes to prevent data loss and scale read capacity.</p></div>
+    <div class="card"><h4>3 &middot; Partitioning</h4><p class="muted" style="font-size:14px">Split a huge database into smaller shards so it fits on normal hard drives.</p></div>
+    <div class="card"><h4>4 &middot; CAP Theorem</h4><p class="muted" style="font-size:14px">When networks fail, you must choose between stale data (AP) or errors (CP).</p></div>
+    <div class="card"><h4>5 &middot; Message Queues</h4><p class="muted" style="font-size:14px">Buffer tasks so fast publishers do not overwhelm slow workers.</p></div>
+  </div>
+ </div>
+</section>
+
+<div class="foot">
+  System Design Lecture
+</div>
+</main>
+</div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(x,d=3)=>{ if(Math.abs(x)<1e-9)x=0; return x.toFixed(d); };
+
+function makeSlider(host,opt,onInput){
+  const row=document.createElement('div');row.className='ctrl';
+  const lab=document.createElement('label');lab.innerHTML=opt.label;
+  const inp=document.createElement('input');
+  inp.type='range';inp.id=opt.id;
+  inp.min=opt.min;inp.max=opt.max;inp.step=opt.step;inp.value=opt.value;
+  const val=document.createElement('span');val.className='val';
+  const dec=(opt.step+'').includes('.')?(opt.step+'').split('.')[1].length:0;
+  const show=()=>{val.textContent=parseFloat(inp.value).toFixed(dec);};
+  inp.addEventListener('input',()=>{show();if(onInput)onInput(parseFloat(inp.value));});
+  row.appendChild(lab);row.appendChild(inp);row.appendChild(val);host.appendChild(row);
+  show();
+  return ()=>parseFloat(inp.value);
+}
+
+function setupCanvas(canvas,drawFn){
+  const ctx=canvas.getContext('2d');
+  function resize(){
+    const dpr=Math.max(1,window.devicePixelRatio||1);
+    const rect=canvas.getBoundingClientRect();
+    const cssW=rect.width||canvas.width;
+    const cssH=cssW*(canvas.height/canvas.width);
+    canvas.style.height=cssH+'px';
+    canvas.width=Math.round(cssW*dpr);
+    canvas.height=Math.round(cssH*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    drawFn(ctx,cssW,cssH);
+  }
+  let raf=null;
+  window.addEventListener('resize',()=>{if(raf)cancelAnimationFrame(raf);raf=requestAnimationFrame(resize);});
+  resize();
+  return {redraw:()=>{const dpr=Math.max(1,window.devicePixelRatio||1);
+    drawFn(ctx,canvas.width/dpr,canvas.height/dpr);}};
+}
+
+const tocLinks=$$('#toc a');
+const sections=tocLinks.map(a=>$(a.getAttribute('href')));
+function onScroll(){
+  const st=window.scrollY, h=document.body.scrollHeight-window.innerHeight;
+  $('#progbar').style.width=(100*st/(h||1))+'%';
+  let idx=0;
+  sections.forEach((sec,i)=>{ if(sec && sec.offsetTop-120<=st) idx=i; });
+  tocLinks.forEach((a,i)=>a.classList.toggle('active',i===idx));
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+
+window.__demos=[];
+function runDemos(){ window.__demos.forEach(f=>{try{f();}catch(e){console.error(e);}}); }
+
+function initTheme(){
+  const btn=$('#themeBtn'); if(!btn)return;
+  const sync=()=>{const light=document.documentElement.getAttribute('data-theme')==='light';btn.innerHTML=light?'🌙 Dark':'☀ Light';};
+  sync();
+  btn.addEventListener('click',()=>{
+    const root=document.documentElement, light=root.getAttribute('data-theme')==='light';
+    if(light){root.removeAttribute('data-theme');try{localStorage.setItem('lectheme','dark');}catch(e){}}
+    else{root.setAttribute('data-theme','light');try{localStorage.setItem('lectheme','light');}catch(e){}}
+    sync();
+  });
+}
+
+function initReveal(){
+  if(!('IntersectionObserver' in window))return;
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),
+    {threshold:0.04,rootMargin:'0px 0px -4% 0px'});
+  $$('section .wrap > *').forEach(el=>{
+    if(el.classList.contains('lab')||el.querySelector('canvas')) return;
+    el.classList.add('reveal'); io.observe(el);
+  });
+}
+
+// 01 Load Balancer Lab
+window.__demos.push(function(){
+  const c=$('#lbCanvas'); if(!c)return;
+  const host=$('#lbSliders'); host.innerHTML='';
+  const getReqs=makeSlider(host,{id:'lbReqs',label:'Requests',min:'0',max:'20',step:'1',value:'5'},()=>render());
+  const cv=setupCanvas(c,function(ctx,W,H){
+    const reqs=getReqs();
+    ctx.clearRect(0,0,W,H);
+
+    // Draw LB
+    ctx.beginPath();ctx.arc(W/2,H/4,30,0,7);
+    ctx.fillStyle='#121d36';ctx.fill();
+    ctx.strokeStyle='#38f0d8';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='14px monospace';ctx.textAlign='center';
+    ctx.fillText('LB',W/2,H/4+5);
+
+    // Draw servers
+    const N=3;
+    const sy=H*0.8;
+    const counts=[0,0,0];
+    for(let i=0;i<reqs;i++){ counts[i%N]++; }
+
+    for(let i=0;i<N;i++){
+        const sx=W/4 + (i*(W/4));
+        ctx.strokeStyle='rgba(120,150,210,.3)';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(W/2,H/4+30);ctx.lineTo(sx,sy-30);ctx.stroke();
+
+        ctx.beginPath();ctx.arc(sx,sy,30,0,7);
+        ctx.fillStyle='#0e1729';ctx.fill();
+        ctx.strokeStyle='#9b8cff';ctx.lineWidth=2;ctx.stroke();
+        ctx.fillStyle='#cdc4ff';ctx.fillText('S'+i,sx,sy+5);
+
+        // Draw reqs
+        ctx.fillStyle='#ffcb6b';ctx.font='12px monospace';
+        ctx.fillText(counts[i]+' reqs',sx,sy+48);
+    }
+  });
+  function render(){
+    cv.redraw();
+    const reqs=getReqs();
+    $('#lbCvOut').innerHTML='Total requests: <span class="hl">'+reqs+'</span>\nEach server gets roughly '+fmt(reqs/3,1)+' requests.';
+  }
+  render();
+});
+
+// 04 CAP Theorem Lab
+window.__demos.push(function(){
+  const c=$('#capCanvas'); if(!c)return;
+  let mode='AP';
+  const cv=setupCanvas(c,function(ctx,W,H){
+    ctx.clearRect(0,0,W,H);
+
+    // Nodes
+    const nA={x:W*0.25,y:H/2};
+    const nB={x:W*0.75,y:H/2};
+
+    ctx.beginPath();ctx.arc(nA.x,nA.y,35,0,7);ctx.fillStyle='#0e1729';ctx.fill();ctx.strokeStyle='#38f0d8';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='16px monospace';ctx.textAlign='center';ctx.fillText('Node A',nA.x,nA.y+5);
+    ctx.fillStyle='#62e88a';ctx.font='12px monospace';ctx.fillText('Data: v2',nA.x,nA.y+55);
+
+    ctx.beginPath();ctx.arc(nB.x,nB.y,35,0,7);ctx.fillStyle='#0e1729';ctx.fill();ctx.strokeStyle='#38f0d8';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='16px monospace';ctx.textAlign='center';ctx.fillText('Node B',nB.x,nB.y+5);
+    ctx.fillStyle='#ffcb6b';ctx.font='12px monospace';ctx.fillText('Data: v1',nB.x,nB.y+55);
+
+    // Partition
+    ctx.strokeStyle='#ff6b81';ctx.lineWidth=4;ctx.setLineDash([8,8]);
+    ctx.beginPath();ctx.moveTo(W/2,H*0.2);ctx.lineTo(W/2,H*0.8);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#ff6b81';ctx.font='14px monospace';ctx.fillText('Network Partition',W/2,H*0.15);
+
+    // User asking B
+    ctx.fillStyle='#93a4c8';ctx.font='13px monospace';ctx.fillText('User reads ->',W*0.9,H*0.2);
+    ctx.strokeStyle='rgba(147,164,200,0.5)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(W*0.9,H*0.25);ctx.lineTo(nB.x+20,nB.y-20);ctx.stroke();
+
+    if(mode==='AP'){
+        ctx.fillStyle='#ffcb6b';ctx.font='bold 14px monospace';
+        ctx.fillText('Response: v1 (stale)',nB.x,nB.y-45);
+    } else {
+        ctx.fillStyle='#ff6b81';ctx.font='bold 14px monospace';
+        ctx.fillText('Response: ERROR',nB.x,nB.y-45);
+    }
+  });
+
+  function render(){
+    cv.redraw();
+    if(mode==='AP'){
+        $('#capOut').innerHTML='Mode: <span class="hl">Available and Partition-tolerant (AP)</span>\nNode B returns its old data (v1). The system stayed up, but the read was stale (Inconsistent).';
+    } else {
+        $('#capOut').innerHTML='Mode: <span class="hl">Consistent and Partition-tolerant (CP)</span>\nNode B refuses to answer because it cannot reach A. The system guarantees nobody reads stale data (Consistent), but the user gets an error (Unavailable).';
+    }
+  }
+
+  $('#capAP').addEventListener('click',function(){mode='AP';$('#capAP').classList.add('active');$('#capCP').classList.remove('active');render();});
+  $('#capCP').addEventListener('click',function(){mode='CP';$('#capCP').classList.add('active');$('#capAP').classList.remove('active');render();});
+  render();
+});
+
+window.addEventListener('load',()=>{
+  runDemos(); initTheme(); initReveal(); onScroll();
+  if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise();
+});
+</script>
+</body>
+</html>

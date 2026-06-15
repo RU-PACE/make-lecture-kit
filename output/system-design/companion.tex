@@ -1,0 +1,333 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=1in,headheight=15pt,headsep=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[table,svgnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{tikz}
+\usepackage{pifont}
+\IfFileExists{bbding.sty}{\usepackage{bbding}\newcommand{\glyphHand}{\Pointinghand}\newcommand{\glyphPencil}{\Pencil}}{\newcommand{\glyphHand}{\ding{43}}\newcommand{\glyphPencil}{\ding{46}}}
+\usepackage{enumitem}
+\setlist{leftmargin=1.5em,topsep=4pt,itemsep=3pt}
+\newlist{steps}{enumerate}{1}
+\setlist[steps]{label=\textbf{Step \arabic*.},leftmargin=4.4em, labelwidth=3.8em, labelsep=0.6em, labelindent=0pt,align=left, topsep=5pt, itemsep=6pt}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\hypersetup{breaklinks=true}
+
+\definecolor{navy}{HTML}{21355E}
+\definecolor{navyrule}{HTML}{21355E}
+\definecolor{inktext}{HTML}{1A202C}
+\definecolor{mutedtext}{HTML}{6B7280}
+\definecolor{intuFrame}{HTML}{2C5AA0}   \definecolor{intuFill}{HTML}{F4F7FC}
+\definecolor{everyFrame}{HTML}{8A5A1E}  \definecolor{everyFill}{HTML}{FBF1E3}
+\definecolor{workFrame}{HTML}{2E7D52}   \definecolor{workFill}{HTML}{F1F8F3}
+\definecolor{watchFrame}{HTML}{B23A48}  \definecolor{watchFill}{HTML}{FBF1F2}
+\definecolor{keyFrame}{HTML}{6A4C93}    \definecolor{keyFill}{HTML}{F4F0F9}
+
+\color{inktext}
+\hypersetup{linkcolor=navy,urlcolor=navy,citecolor=navy}
+
+\newcommand{\CourseShort}{System Design}
+\newcommand{\SessionNo}{1}
+\newcommand{\LectureTitle}{Scalable Architecture Fundamentals}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{mutedtext}\textsf{\CourseShort}}
+\fancyhead[R]{\footnotesize\color{mutedtext}\textsf{Session \SessionNo\ \textperiodcentered\ \LectureTitle}}
+\fancyfoot[C]{\footnotesize\color{mutedtext}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{navyrule!55}\leaders\hrule height \headrulewidth\hfill}}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\thesection}{0.8em}{}[{\vspace{2pt}\color{navy!70}\titlerule[0.8pt]}]
+\titleformat{\subsection}{\sffamily\large\bfseries\color{navy!92}}{\thesubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{16pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\tcbset{
+  housecallout/.style 2 args={
+    enhanced, breakable, colback=#2, colframe=#1, boxrule=0.6pt, arc=2.4pt, outer arc=2.4pt,
+    left=10pt, right=10pt, top=9pt, bottom=9pt, before skip=11pt, after skip=11pt,
+    fontupper=\normalsize, coltitle=white, fonttitle=\bfseries\sffamily\small,
+    attach boxed title to top left={xshift=6mm,yshift=-3mm},
+    boxed title style={colback=#1, colframe=#1, rounded corners, arc=3pt, boxrule=0pt, left=6pt, right=6pt, top=2pt, bottom=2pt}
+  }
+}
+\newtcolorbox{intuition}{housecallout={intuFrame}{intuFill},title={\raisebox{-0.05ex}{\glyphHand}\,\ The intuition}}
+\newtcolorbox{everyday}{housecallout={everyFrame}{everyFill},title={\raisebox{-0.05ex}{$\bigstar$}\,\ Everyday picture}}
+\newtcolorbox{worked}[1]{housecallout={workFrame}{workFill},title={\raisebox{-0.05ex}{\glyphPencil}\,\ Worked example: #1}}
+\newtcolorbox{watchout}{housecallout={watchFrame}{watchFill},title={\raisebox{-0.05ex}{\ding{55}}\,\ Watch out}}
+\newtcolorbox{keytake}{housecallout={keyFrame}{keyFill},title={\raisebox{-0.05ex}{\ding{51}}\,\ Key takeaway}}
+
+\providecommand{\addfontfeatureslike}[1]{#1}
+\newcommand{\titlebanner}[4]{
+  \begin{tcolorbox}[enhanced, breakable=false, colback=navy, colframe=navy, boxrule=0pt, arc=3pt, outer arc=3pt,
+    left=16pt, right=16pt, top=16pt, bottom=16pt, before skip=2pt, after skip=14pt, width=\linewidth ]
+    {\sffamily\footnotesize\bfseries\color{white!85}\MakeUppercase{\addfontfeatureslike{#1}}}\par\vspace{6pt}
+    {\sffamily\bfseries\fontsize{30}{34}\selectfont\color{white} #2\par}\vspace{5pt}
+    {\sffamily\large\color{white!88} #3\par}\vspace{9pt}
+    {\color{white!55}\rule{\linewidth}{0.4pt}}\par\vspace{6pt}
+    {\sffamily\footnotesize\color{white!82} #4\par}
+  \end{tcolorbox}
+}
+\newcommand{\housefig}[2]{\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{#1}\caption{#2}\end{figure}}
+\newcommand{\vocab}[1]{\textbf{\color{navy}#1}}
+
+\begin{document}
+\thispagestyle{fancy}
+\titlebanner
+  {System Design Companion}
+  {Scalable Architecture}
+  {The core components}
+  {Session 1}
+
+\noindent\textbf{How to use this companion.}
+The lecture gives you the concepts; this reader gives you the \emph{why}. Every topic is expanded into a full, plain-English explanation, and every example is worked out in full, step by step. Colour-coded boxes guide you. The \textcolor{intuFrame}{\textbf{blue}} ``intuition'' box states the core idea. The \textcolor{everyFrame}{\textbf{amber}} ``everyday picture'' ties it to real life. The \textcolor{workFrame}{\textbf{green}} ``worked example'' solves a problem with numbers. The \textcolor{watchFrame}{\textbf{red}} ``watch out'' flags mistakes. And the \textcolor{keyFrame}{\textbf{purple}} ``key takeaway'' is the one sentence to remember.
+
+\section{What this session covers}
+This session explores how to scale a system from one server to many. We will cover:
+\begin{itemize}
+    \item \vocab{Load Balancing}: sharing tra\text{ff}ic across many servers.
+    \item \vocab{Replication}: keeping copies of your data safe.
+    \item \vocab{Partitioning}: splitting a huge database into smaller pieces.
+    \item \vocab{CAP Theorem}: the fundamental trade-o\text{ff} in distributed systems.
+    \item \vocab{Message Queues}: passing tasks asynchronously.
+\end{itemize}
+
+\section{Load Balancing: Sharing the Tra\text{ff}ic}
+When a single server receives too many requests, it slows down or crashes. A \vocab{load balancer} sits in front of your servers and distributes incoming tra\text{ff}ic among them.
+
+\begin{intuition}
+A load balancer acts like a tra\text{ff}ic cop. It stands at the intersection, looks at the incoming cars (requests), and points them down di\text{ff}erent roads (servers) so no single road gets jammed.
+\end{intuition}
+
+\begin{everyday}
+Picture a busy supermarket. If there is only one open checkout lane, the line grows long and people get angry. If the manager opens three more lanes and points people to the shortest line, everyone gets served faster. The manager is the load balancer; the lanes are your servers.
+\end{everyday}
+
+To share the load evenly, the load balancer needs a rule. One common rule is Round Robin. If there are $N$ servers, request $R$ goes to server $S$:
+\begin{equation}
+    S \;=\; R \pmod{N}
+\end{equation}
+
+\begin{worked}{routing requests with Round Robin}
+You have a load balancer connected to $N = 3$ servers (numbered $0$, $1$, and $2$).
+\begin{steps}
+  \item \textbf{First request arrives.} It is request $R = 0$. $0 \pmod{3} = 0$, so it goes to Server $0$.
+  \item \textbf{Second request arrives.} It is request $R = 1$. $1 \pmod{3} = 1$, so it goes to Server $1$.
+  \item \textbf{Third request arrives.} $R = 2$. $2 \pmod{3} = 2$, so it goes to Server $2$.
+  \item \textbf{Fourth request arrives.} $R = 3$. $3 \pmod{3} = 0$, so it wraps around to Server $0$.
+  \item \textbf{Sanity check.} The load balancer cycles through the servers one by one. The load is perfectly spread if every request takes the same time to process.
+\end{steps}
+\end{worked}
+
+\begin{watchout}
+If a server crashes, the load balancer must stop sending tra\text{ff}ic to it. It does this using \vocab{health checks}. If a server fails its health check, it is removed from the rotation.
+\end{watchout}
+
+\noindent\textbf{Where this shows up in ML.}
+You deploy a heavy machine learning model (like a language model) as an API. A single GPU can only handle a few requests at a time. A load balancer sits in front of a cluster of GPUs and routes each prompt to a free machine, keeping the latency low.
+
+\housefig{figures/fig_lb.png}{A load balancer distributes requests across servers evenly.}
+
+\begin{keytake}
+A load balancer sits between users and servers, spreading tra\text{ff}ic evenly and ignoring unhealthy servers to keep the system fast and reliable.
+\end{keytake}
+
+
+\section{Replication: Making Copies of Data}
+A database stored on just one machine is a single point of failure. If that machine's hard drive breaks, your data is gone. \vocab{Replication} means keeping a copy of the same data on multiple machines.
+
+\begin{intuition}
+Replication is keeping backups live. Every time data changes on the main database, the exact same change is copied to the backup databases so they stay perfectly in sync.
+\end{intuition}
+
+\begin{everyday}
+Picture a team taking notes during a meeting. If only one person writes down the decisions, the team is in trouble if that person loses their notebook. But if three people write down every decision as it happens, the notes are safe even if two notebooks are lost.
+\end{everyday}
+
+In a \vocab{Leader-Follower} (or Master-Slave) setup, only one database (the leader) accepts writes. The $F$ followers copy the leader. The total capacity for reading is the sum of all nodes, $1 + F$, but the capacity for writing is just $1$.
+
+\begin{worked}{reading from replicas}
+Your app receives $W = 100$ write requests and $R = 900$ read requests per second. You have $1$ leader and $F = 2$ followers.
+\begin{steps}
+  \item \textbf{Write tra\text{ff}ic.} All $100$ writes go to the single leader.
+  \item \textbf{Data copying.} The leader sends the $100$ writes to both followers.
+  \item \textbf{Read tra\text{ff}ic.} Reads can go to any node. You have $3$ nodes total (1 leader + 2 followers).
+  \item \textbf{Distribution.} If reads are shared evenly, each node handles $\frac{900}{3} = 300$ reads per second.
+  \item \textbf{Sanity check.} The leader handles $100$ writes + $300$ reads. A follower handles only $300$ reads. This relieves pressure on the leader.
+\end{steps}
+\end{worked}
+
+\begin{watchout}
+Replication takes time. If a user writes to the leader and immediately reads from a follower, the data might not have arrived yet. This is called \vocab{replication lag}.
+\end{watchout}
+
+\noindent\textbf{Where this shows up in ML.}
+When training a massive model, the dataset is often replicated across all training nodes. Each GPU can read data locally without waiting for the network.
+
+\housefig{figures/fig_repl.png}{Replication copies data to followers for safety and scale.}
+
+\begin{keytake}
+Replication protects against data loss and speeds up read queries by spreading them across multiple copies.
+\end{keytake}
+
+
+\section{Partitioning: Splitting the Database}
+Replication helps if you have too many reads. But what if your database is simply too big to fit on one machine's hard drive? \vocab{Partitioning} (or \vocab{Sharding}) splits a large database into smaller, separate pieces.
+
+\begin{intuition}
+Partitioning cuts a massive dataset into slices. Instead of buying one giant server, you buy many normal servers and put a di\text{ff}erent slice of data on each one.
+\end{intuition}
+
+\begin{everyday}
+Picture an encyclopedia. It is too big to print as one huge book. The publisher splits it by letter: A-C in volume 1, D-F in volume 2, and so on. To find a word, you look at the first letter and pick up the right volume.
+\end{everyday}
+
+You partition by choosing a \vocab{partition key}. If you have $S$ shards, a common way to find the shard for a given key $K$ is to hash the key and take the remainder:
+\begin{equation}
+    \text{Shard} \;=\; \text{hash}(K) \pmod{S}
+\end{equation}
+
+\begin{worked}{finding the right shard}
+You have a 1,000 GB database split across $S = 4$ shards. You partition by the \texttt{user\_id}.
+\begin{steps}
+  \item \textbf{Storage.} Each shard holds roughly $\frac{1000}{4} = 250$ GB of data.
+  \item \textbf{New user.} You want to save data for \texttt{user\_id = 105}.
+  \item \textbf{Hash.} Suppose the hash of 105 is exactly 105 (for simplicity).
+  \item \textbf{Compute shard.} $105 \pmod{4} = 1$.
+  \item \textbf{Route.} The data is stored on Shard $1$.
+\end{steps}
+\end{worked}
+
+\begin{watchout}
+If you choose a bad partition key, all your tra\text{ff}ic might go to just one shard. For example, if you partition by country and $90\%$ of your users are in India, the India shard will melt while the others sit idle.
+\end{watchout}
+
+\noindent\textbf{Where this shows up in ML.}
+Model parallel training is a form of partitioning. When a neural network is too large to fit in one GPU's memory, we slice the layers and put di\text{ff}erent layers on di\text{ff}erent GPUs.
+
+\housefig{figures/fig_part.png}{Partitioning breaks a big database into smaller pieces across servers.}
+
+\begin{keytake}
+Partitioning breaks a database into chunks, allowing you to store virtually unlimited amounts of data by adding more machines.
+\end{keytake}
+
+
+\section{CAP Theorem: The Hard Trade-o\text{ff}}
+When you distribute your database across multiple machines, you run into the \vocab{CAP Theorem}. It states that a distributed data store can only guarantee two of three things. The first is Consistency (every read gets the latest write). The second is Availability (every request gets a non-error response). The third is Partition tolerance (the system keeps working even if network links between nodes fail).
+
+\begin{intuition}
+Networks break (Partition tolerance is mandatory). You must choose between staying up but returning stale data (Availability), or refusing to answer until things are fixed (Consistency).
+\end{intuition}
+
+\begin{everyday}
+Picture two bank clerks in di\text{ff}erent rooms who share account balances over a phone line. If the phone line breaks (a network partition), they have a choice. They can keep serving customers based on their old notes (Available, but Inconsistent). Or they can lock their doors until the phone is fixed (Consistent, but Unavailable). They cannot do both.
+\end{everyday}
+
+Since networks (P) can always fail, the real choice is between \vocab{CP} (Consistent and Partition-tolerant) and \vocab{AP} (Available and Partition-tolerant).
+
+\begin{worked}{choosing between CP and AP}
+A network cable is cut, splitting your 2-node database in half. Node A can no longer talk to Node B. A user updates their pro\text{fi}le on Node A.
+\begin{steps}
+  \item \textbf{The failure.} The network partition (P) has happened.
+  \item \textbf{The AP choice.} Another user asks Node B for the pro\text{fi}le. Node B answers with the old pro\text{fi}le. The system is Available, but the data is Inconsistent.
+  \item \textbf{The CP choice.} Another user asks Node B for the pro\text{fi}le. Node B refuses to answer, throwing an error, because it knows it cannot talk to A to get the latest data. The system is Consistent (no one gets wrong data), but Unavailable.
+  \item \textbf{Conclusion.} You must choose which failure mode your application can tolerate.
+\end{steps}
+\end{worked}
+
+\begin{watchout}
+Never try to sacrifice Partition tolerance. If your system runs on a network, network failures \emph{will} happen. You must design for what the system does when the network breaks.
+\end{watchout}
+
+\noindent\textbf{Where this shows up in ML.}
+When training asynchronously across many workers (like Parameter Server architectures), we choose AP. Workers use slightly stale model weights (Inconsistent) so they never have to stop and wait for others (Highly Available). This speeds up training.
+
+\housefig{figures/fig_cap.png}{CAP Theorem: pick Consistency (no errors) or Availability (always up) when Partitioned.}
+
+\begin{keytake}
+The CAP theorem proves that during a network failure, you must choose between returning stale data (AP) or returning an error (CP).
+\end{keytake}
+
+
+\section{Message Queues: Asynchronous Work}
+Sometimes a request takes a long time to process (like rendering a video). If the user waits, the app freezes. A \vocab{Message Queue} lets the app say "I received your request" immediately, and puts the heavy work in a line to be done in the background.
+
+\begin{intuition}
+A message queue is a buffer between fast publishers and slow consumers. It holds onto tasks safely until a worker is ready to process them.
+\end{intuition}
+
+\begin{everyday}
+Picture a busy co\text{ff}ee shop. You give your order to the cashier (the publisher), who writes it on a cup and puts it in a line (the queue). You step aside. A barista (the worker) takes cups from the line one by one and makes the drinks. You do not block the cashier while your drink is being made.
+\end{everyday}
+
+Let $P$ be the rate at which messages are published, and $C$ be the rate at which they are consumed. The length of the queue $L$ grows over time $t$ if $P > C$:
+\begin{equation}
+    L \;=\; (P - C) \times t
+\end{equation}
+
+\begin{worked}{draining a backlog}
+A video site receives $P = 50$ video uploads per minute. A single worker can process (compress) $C = 10$ videos per minute.
+\begin{steps}
+  \item \textbf{The buildup.} Over $t = 10$ minutes, $50 \times 10 = 500$ videos arrive.
+  \item \textbf{The processing.} The single worker finishes $10 \times 10 = 100$ videos.
+  \item \textbf{The queue length.} The queue now holds $500 - 100 = 400$ pending videos.
+  \item \textbf{The fix.} To drain the queue, we need $C > P$. If we add $9$ more workers, we have $10$ total workers. Our total consumption rate is $C = 10 \times 10 = 100$ videos per minute.
+  \item \textbf{Catching up.} Now $P=50, C=100$. The queue shrinks by $50$ videos a minute, so the $400$-video backlog takes $8$ minutes to clear.
+\end{steps}
+\end{worked}
+
+\housefig{figures/fig_mq.png}{A Message Queue separates fast producers from slow consumers.}
+
+\begin{watchout}
+If your queue constantly grows ($P > C$ forever), the system will eventually crash when it runs out of memory or disk space. You must monitor queue length and add more workers before it explodes.
+\end{watchout}
+
+\noindent\textbf{Where this shows up in ML.}
+Machine learning inference pipelines use message queues constantly. An API server drops user images into a queue. A pool of GPU workers pulls images off the queue to run object detection at their own speed.
+
+\begin{keytake}
+A message queue decouples fast input from slow processing, allowing you to easily scale up background workers without freezing the user experience.
+\end{keytake}
+
+\section*{Glossary \& symbols}
+\addcontentsline{toc}{section}{Glossary \& symbols}
+
+\noindent\textbf{Key terms.}
+\begin{description}[leftmargin=8.5em,style=nextline,font=\normalfont\bfseries\color{navy}]
+  \item[Load balancer] a server that distributes incoming tra\text{ff}ic across multiple other servers.
+  \item[Replication] keeping a copy of the same data on multiple machines for safety and read speed.
+  \item[Partitioning] splitting a large database into smaller chunks stored on di\text{ff}erent machines.
+  \item[CAP Theorem] the rule that during network failures, you must choose between consistency and availability.
+  \item[Message queue] a bu\text{ff}er that holds tasks so they can be processed asynchronously.
+\end{description}
+
+\medskip
+\noindent\textbf{Symbols at a glance.}
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} \\
+\midrule
+$N$ & the number of servers behind a load balancer \\
+$F$ & the number of follower databases in a replicated setup \\
+$S$ & the number of shards or partitions \\
+$P$ & the publish rate of messages into a queue \\
+$C$ & the consume rate of messages out of a queue \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}
